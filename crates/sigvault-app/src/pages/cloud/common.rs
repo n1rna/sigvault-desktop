@@ -35,6 +35,24 @@ pub fn main_window(app: &AppHandle) -> Result<WebviewWindow, String> {
         .ok_or_else(|| "no window".to_string())
 }
 
+/// Whether a session can still be joined. The API's other statuses
+/// (completed, failed, expired) are final.
+pub fn is_open_session(status: &str) -> bool {
+    ["PENDING", "IN_PROGRESS"]
+        .iter()
+        .any(|open| status.eq_ignore_ascii_case(open))
+}
+
+/// Human label for a session status (`IN_PROGRESS` → "In progress").
+pub fn session_status_label(status: &str) -> String {
+    let friendly = status.replace('_', " ").to_lowercase();
+    let mut chars = friendly.chars();
+    match chars.next() {
+        Some(c) => c.to_uppercase().collect::<String>() + chars.as_str(),
+        None => "Unknown".into(),
+    }
+}
+
 /// Join a session over the session websocket (the backend then routes to
 /// the session page). Resolves to a user-facing error on failure.
 pub fn join_session(
@@ -424,5 +442,27 @@ pub fn dev_step() -> Option<String> {
         std::env::var("SIGVAULT_DEV_CLOUD_STEP").ok()
     } else {
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pending_and_in_progress_sessions_can_be_joined() {
+        for status in ["PENDING", "IN_PROGRESS", "pending"] {
+            assert!(is_open_session(status), "{status}");
+        }
+        for status in ["COMPLETED", "FAILED", "EXPIRED", ""] {
+            assert!(!is_open_session(status), "{status}");
+        }
+    }
+
+    #[test]
+    fn session_statuses_read_as_words() {
+        assert_eq!(session_status_label("IN_PROGRESS"), "In progress");
+        assert_eq!(session_status_label("PENDING"), "Pending");
+        assert_eq!(session_status_label(""), "Unknown");
     }
 }

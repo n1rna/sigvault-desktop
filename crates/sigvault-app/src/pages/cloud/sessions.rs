@@ -8,8 +8,9 @@ use sigvault_core::commands::{cmd_get_remote_sessions, cmd_update_remote_session
 use sigvault_core::State;
 
 use super::common::{
-    card_message, format_relative, icon_tile, join_session, list_row, main_window, parse_time,
-    segmented, sep_dot, session_icon, session_title, short_id, skeleton_list,
+    card_message, format_relative, icon_tile, is_open_session, join_session, list_row, main_window,
+    parse_time, segmented, sep_dot, session_icon, session_status_label, session_title, short_id,
+    skeleton_list,
 };
 use crate::runtime::backend;
 use crate::state::{store, RemoteSession, StoreEvent};
@@ -161,18 +162,12 @@ impl RemoteSessionsPage {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let t = theme();
-        let is_active = session.status.eq_ignore_ascii_case("active");
+        let is_open = is_open_session(&session.status);
         let is_connecting = self.connecting_to.as_deref() == Some(session.id.as_str());
         let busy = self.connecting_to.is_some();
         let id = session.id.clone();
         let id2 = session.id.clone();
-        let status = {
-            let mut chars = session.status.chars();
-            match chars.next() {
-                Some(c) => c.to_uppercase().collect::<String>() + &chars.as_str().to_lowercase(),
-                None => "Unknown".into(),
-            }
-        };
+        let status = session_status_label(&session.status);
         let join = button(
             ("join", ix),
             if is_connecting { "Joining…" } else { "Join" },
@@ -188,14 +183,14 @@ impl RemoteSessionsPage {
             .h(px(60.))
             .gap_4()
             // Completed / expired sessions can't be joined: no action.
-            .when(!busy && is_active, |d| {
+            .when(!busy && is_open, |d| {
                 d.cursor_pointer()
                     .on_click(cx.listener(move |this, _, _, cx| this.connect(id2.clone(), cx)))
             })
             .child(icon_tile(
                 session_icon(&session.session_type),
                 32.,
-                Some(if is_active {
+                Some(if is_open {
                     t.primary
                 } else {
                     t.muted_foreground
@@ -233,7 +228,7 @@ impl RemoteSessionsPage {
             )
             .child(div().w(px(96.)).flex_none().flex().child(badge(
                 status,
-                if is_active {
+                if is_open {
                     Tone::Success
                 } else {
                     Tone::Secondary
@@ -245,7 +240,7 @@ impl RemoteSessionsPage {
                     .flex_none()
                     .flex()
                     .justify_end()
-                    .when(is_active, |d| d.child(join)),
+                    .when(is_open, |d| d.child(join)),
             )
     }
 }
@@ -254,10 +249,10 @@ impl Render for RemoteSessionsPage {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = theme();
         let total = self.sessions.len();
-        let active = self
+        let open = self
             .sessions
             .iter()
-            .filter(|s| s.status.eq_ignore_ascii_case("active"))
+            .filter(|s| is_open_session(&s.status))
             .count();
         let rows: Vec<(usize, RemoteSession)> = self
             .filtered_sorted()
@@ -374,7 +369,7 @@ impl Render for RemoteSessionsPage {
                 .text_color(t.muted_foreground)
                 .child(icon("info").size(px(14.)))
                 .child(format!(
-                    "{active} active of {total}. Joining opens a live connection; you'll be asked to connect your hardware wallet."
+                    "{open} open of {total}. Joining opens a live connection; you'll be asked to connect your hardware wallet."
                 ))
         });
 
