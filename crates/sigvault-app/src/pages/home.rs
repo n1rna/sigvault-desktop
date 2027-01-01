@@ -21,8 +21,8 @@ use sigvault_core::State;
 use crate::e2e::{E2eClick, Probe};
 use crate::keychain::{keychain, KeychainEvent};
 use crate::pages::cloud::common::{
-    format_relative, icon_tile, join_session, main_window, parse_time, session_icon, session_title,
-    short_id,
+    format_relative, icon_tile, is_open_session, join_session, main_window, parse_time,
+    session_icon, session_status_label, session_title, short_id,
 };
 use crate::pages::local::setup::policy::describe_timelock;
 use crate::pages::local::widgets::{btc_amount, network_badge, policy_label, row_icon, sep_dot};
@@ -553,9 +553,8 @@ impl HomePage {
             let tb = b.created_at.as_deref().and_then(parse_time);
             tb.cmp(&ta)
         });
-        let (open, done): (Vec<_>, Vec<_>) = sorted
-            .into_iter()
-            .partition(|s| s.status.eq_ignore_ascii_case("active"));
+        let (open, done): (Vec<_>, Vec<_>) =
+            sorted.into_iter().partition(|s| is_open_session(&s.status));
 
         let open_el: AnyElement = if open.is_empty() {
             quiet_note(
@@ -616,13 +615,7 @@ impl HomePage {
         let t = theme();
         let joining = self.joining.as_deref() == Some(s.id.as_str());
         let busy = self.joining.is_some();
-        let status = {
-            let mut c = s.status.chars();
-            match c.next() {
-                Some(f) => f.to_uppercase().collect::<String>() + &c.as_str().to_lowercase(),
-                None => "Unknown".into(),
-            }
-        };
+        let status = session_status_label(&s.status);
         let id = s.id.clone();
         div()
             .flex()
