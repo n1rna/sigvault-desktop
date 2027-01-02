@@ -38,6 +38,41 @@
 				"type": "string",
 				"required": false,
 				"secret": false
+			},
+			"APPLE_CERTIFICATE": {
+				"name": "APPLE_CERTIFICATE",
+				"title": "Developer ID Application certificate and private key (base64 .p12)",
+				"type": "string",
+				"required": false,
+				"secret": true
+			},
+			"APPLE_CERTIFICATE_PASSWORD": {
+				"name": "APPLE_CERTIFICATE_PASSWORD",
+				"title": "Password of APPLE_CERTIFICATE",
+				"type": "string",
+				"required": false,
+				"secret": true
+			},
+			"APPLE_API_KEY": {
+				"name": "APPLE_API_KEY",
+				"title": "App Store Connect API key ID, for notarization",
+				"type": "string",
+				"required": false,
+				"secret": false
+			},
+			"APPLE_API_ISSUER": {
+				"name": "APPLE_API_ISSUER",
+				"title": "App Store Connect API issuer ID",
+				"type": "string",
+				"required": false,
+				"secret": false
+			},
+			"APPLE_API_KEY_P8": {
+				"name": "APPLE_API_KEY_P8",
+				"title": "App Store Connect API private key (base64 .p8)",
+				"type": "string",
+				"required": false,
+				"secret": true
 			}
 		}
 	},

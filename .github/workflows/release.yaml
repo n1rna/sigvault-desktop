@@ -164,6 +164,25 @@ jobs:
       - name: Build
         run: cargo build --release -p sigvault-app --target ${{ matrix.rust_target }}
 
+      # After the build, so no crate's build script can read these.
+      - name: Load Apple signing credentials
+        if: runner.os == 'macOS'
+        uses: n1rna/ee-action/hydrate@v1
+        with:
+          environment: development
+          config_path: .ee.desktop
+          env_file: .env.apple
+          gh_secret: ${{ secrets.ENV_VARS_DESKTOP }}
+
+      - name: Set up Apple signing
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          trap 'rm -f .env.apple' EXIT
+          scripts/macos-signing.sh setup .env.apple
+
       - name: Package
         shell: bash
         env:
@@ -173,6 +192,11 @@ jobs:
           cargo packager -p sigvault-app --release \
             --target ${{ matrix.rust_target }} \
             -f ${{ matrix.formats }}
+
+      - name: Notarize the DMG and check signatures
+        if: runner.os == 'macOS'
+        shell: bash
+        run: scripts/macos-signing.sh finish target/${{ matrix.rust_target }}/release
 
       - name: Collect artifacts
         shell: bash

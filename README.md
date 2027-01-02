@@ -81,8 +81,9 @@ cargo build --release -p sigvault-app
 cargo packager -p sigvault-app --release          # .app/.dmg, .deb/.AppImage or -setup.exe
 ```
 
-Output lands in `target/release/`. Release CI also signs the update archives;
-see `.env.example`.
+Output lands in `target/release/`. Release CI also signs the update archives
+(see `.env.example`) and signs and notarizes the macOS builds
+([docs/MACOS_SIGNING.md](docs/MACOS_SIGNING.md)).
 
 ## Project structure
 
