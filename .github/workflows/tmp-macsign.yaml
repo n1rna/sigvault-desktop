@@ -14,7 +14,7 @@ jobs:
           printf '[req]\ndistinguished_name=dn\nx509_extensions=v3\n[dn]\n[v3]\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=critical,codeSigning\nbasicConstraints=critical,CA:false\n' > c.cnf
           /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -keyout k.pem -out c.pem -days 3 -subj "/CN=Developer ID Application: Test Co (ABCDE12345)/OU=ABCDE12345" -config c.cnf
           /usr/bin/openssl pkcs12 -export -inkey k.pem -in c.pem -out cert.p12 -passout pass:pw-123
-          sed -i '' 's/find-identity -v -p/find-identity -p/' "$GITHUB_WORKSPACE/scripts/macos-signing.sh"
+          sed -i '' 's/find-identity -v -p/find-identity -p/; s/\\)"$\/\\1/\\)".*$\/\\1/' "$GITHUB_WORKSPACE/scripts/macos-signing.sh"
           echo fake > AuthKey_TEST.p8
           : > sheet.env
           cd "$GITHUB_WORKSPACE"
